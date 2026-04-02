@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>أوجد موقفك | FOUND MY PARK</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2563eb; --accent: #3b82f6; --bg: #020617; --card: #111827; --border: #1f2937; --text: #f8fafc; --success: #22c55e; --danger: #ef4444; }
+        body { font-family: 'Noto Sans Arabic', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; justify-content: center; min-height: 100vh; }
+        .app-frame { width: 100%; max-width: 500px; background: #0b1120; border-left: 1px solid var(--border); border-right: 1px solid var(--border); position: relative; padding-bottom: 60px; overflow-x: hidden; }
+        .header { padding: 40px 25px; background: linear-gradient(135deg, #1e293b 0%, #020617 100%); border-bottom: 1px solid var(--border); text-align: center; }
+        .container { padding: 20px; }
+        .section-header { font-size: 14px; font-weight: 700; color: var(--primary); margin: 25px 0 10px; border-right: 4px solid var(--primary); padding-right: 12px; }
+        
+        /* تصميم المواقف والطريق */
+        .parking-scene { background: #1e293b; padding: 20px; border-radius: 15px; border: 2px solid #334155; position: relative; margin-top: 20px; }
+        .road { width: 50px; background: #334155; position: absolute; left: 50%; transform: translateX(-50%); height: 100%; top: 0; border-left: 2px dashed #64748b; border-right: 2px dashed #64748b; }
+        .gate-bar { width: 100%; height: 12px; background: repeating-linear-gradient(45deg, #facc15, #facc15 10px, #000 10px, #000 20px); border-radius: 5px; margin-bottom: 25px; border: 1px solid #000; position: relative; }
+        .gate-bar::after { content: 'بوابة الدخول الرئيسية'; position: absolute; top: -20px; right: 0; font-size: 10px; color: #94a3b8; }
+        
+        .spots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; position: relative; z-index: 2; }
+        .spot-col { display: flex; flex-direction: column; gap: 15px; }
+        .spot { height: 60px; border: 2px solid #475569; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; transition: 0.3s; position: relative; }
+        .spot.near { border-color: var(--danger); color: #fca5a5; background: rgba(239, 68, 68, 0.05); }
+        .spot.far { border-color: var(--success); color: #86efac; background: rgba(34, 197, 94, 0.05); }
+        .spot.occupied { background: #1f2937; color: #4b5563; border-color: #1f2937; cursor: not-allowed; text-decoration: line-through; }
+        .spot.selected { background: var(--primary); border-color: white; color: white; transform: scale(1.05); box-shadow: 0 0 15px var(--primary); }
+
+        /* البطاقات والمدخلات */
+        .premium-card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 12px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .input-dark { width: 100%; background: #0f172a; border: 1px solid var(--border); padding: 15px; border-radius: 12px; color: white; font-family: inherit; margin-bottom: 15px; box-sizing: border-box; }
+        .btn-confirm { background: var(--primary); color: white; border: none; width: 100%; padding: 20px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 15px; }
+        .bill-details { background: #000; padding: 20px; border-radius: 15px; border: 1px solid var(--border); }
+        .bill-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1f2937; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="app-frame" id="root">
+    <div id="login-view">
+        <div class="header">
+            <h1 style="margin:0; font-size: 38px; color: var(--primary); letter-spacing: -1px;">أوجد موقفك</h1>
+            <p style="color: #64748b; font-size: 14px;">نظام إدارة المواقف الذكي - الإصدار الفاخر</p>
+        </div>
+        <div class="container">
+            <div class="section-header">بيانات المستخدم</div>
+            <input type="text" id="user-name" class="input-dark" placeholder="الاسم بالكامل">
+            <input type="text" id="user-id" class="input-dark" placeholder="رقم الموظف / المستخدم">
+            <button class="btn-confirm" onclick="loadRiyadhPlaces()">تسجيل الدخول للنظام</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let appData = { name: "", id: "", place: "", spotPrice: 0, date: "2026-04-02", services: [] };
+
+    function loadRiyadhPlaces() {
+        appData.name = document.getElementById('user-name').value || "رغد";
+        appData.id = document.getElementById('user-id').value || "ID-9902";
+        
+        document.getElementById('root').innerHTML = `
+            <div class="header"><h3>أهلاً، ${appData.name}</h3><p>الرجاء تحديد وجهتك في مدينة الرياض</p></div>
+            <div class="container" style="display: grid; gap: 10px;">
+                <div class="section-header">المواقع المتاحة (الرياض)</div>
+                <div class="premium-card" onclick="viewParking('مركز الملك عبدالله المالي (KAFD)')"><b>KAFD - مركز الملك عبدالله المالي</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('واجهة روشن (الرياض)')"><b>واجهة روشن - الرياض</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('بوليفارد سيتي')"><b>بوليفارد سيتي</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('برج المملكة')"><b>برج المملكة</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('جامعة الملك سعود')"><b>جامعة الملك سعود</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('برج المجدول')"><b>برج المجدول - حي الصحافة</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('مطار الملك خالد الدولي')"><b>مطار الملك خالد الدولي</b><span>📍</span></div>
+                <div class="premium-card" onclick="viewParking('فيا رياض (Via Riyadh)')"><b>فيا رياض - Via Riyadh</b><span>📍</span></div>
+            </div>
+        `;
+    }
+
+    function viewParking(place) {
+        appData.place = place;
+        document.getElementById('root').innerHTML = `
+            <div class="header"><h3>تخطيط مواقف: ${place}</h3></div>
+            <div class="container">
+                <div class="gate-bar"></div>
+                <div class="parking-scene">
+                    <div class="road"></div>
+                    <div class="spots-grid">
+                        <div class="spot-col">
+                            <div class="spot near" onclick="selectSpot(this, 180)">A-01<br><b>180 ر.س</b></div>
+                            <div class="spot occupied">A-02<br><b>محجوز</b></div>
+                            <div class="spot far" onclick="selectSpot(this, 45)">A-03<br><b>45 ر.س</b></div>
+                            <div class="spot far" onclick="selectSpot(this, 45)">A-04<br><b>45 ر.س</b></div>
+                        </div>
+                        <div class="spot-col">
+                            <div class="spot near" onclick="selectSpot(this, 180)">B-01<br><b>180 ر.س</b></div>
+                            <div class="spot near" onclick="selectSpot(this, 180)">B-02<br><b>180 ر.س</b></div>
+                            <div class="spot far" onclick="selectSpot(this, 45)">B-03<br><b>45 ر.س</b></div>
+                            <div class="spot occupied">B-04<br><b>محجوز</b></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="section-header">دليل الأسعار</div>
+                <p style="font-size:12px; color:#94a3b8;">• المواقف القريبة (الحمراء): خدمة VIP وسعر أعلى.<br>• المواقف البعيدة (الخضراء): اقتصادية ومتاحة للجميع.</p>
+                <button class="btn-confirm" onclick="viewServices()">متابعة الحجز والخدمات</button>
+            </div>
+        `;
+    }
+
+    function viewServices() {
+        document.getElementById('root').innerHTML = `
+            <div class="header"><h3>الخدمات والفوترة</h3></div>
+            <div class="container">
+                <div class="section-header">مدة وتاريخ الحجز</div>
+                <input type="date" class="input-dark" value="2026-04-02">
+                <select class="input-dark"><option>حجز لمدة 3 ساعات</option><option>يوم كامل</option><option>أسبوع</option></select>
+
+                <div class="section-header">قائمة الخدمات الإضافية</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('غسيل', 45)">غسيل سيارة (45)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('تعطير', 20)">تعطير سيارة (20)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('تجهيز', 30)">تجهيز عند البوابة (30)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('زيت', 160)">تغيير زيت (160)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('بنزين', 120)">تعبئة بنزين (120)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('كفرات', 25)">تعبئة كفرات (25)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('تغيير كفر', 450)">تغيير كفرات (450)</button>
+                    <button class="premium-card" style="font-size:11px;" onclick="addS('بطارية', 60)">شحن بطارية (60)</button>
+                </div>
+
+                <div class="section-header">كود الخصم</div>
+                <div style="display:flex; gap:8px;"><input type="text" class="input-dark" style="margin:0;" placeholder="RAGHAD50"><button class="btn-confirm" style="margin:0; width:90px;" onclick="alert('تم تطبيق الخصم')">تطبيق</button></div>
+
+                <button class="btn-confirm" onclick="viewBills()">إصدار الفواتير</button>
+            </div>
+        `;
+    }
+
+    function viewBills() {
+        document.getElementById('root').innerHTML = `
+            <div class="header"><h3>مركز الفواتير والمخالفات</h3></div>
+            <div class="container">
+                <div class="section-header">الفاتورة الحالية</div>
+                <div class="bill-details">
+                    <div class="bill-row"><span>رسوم موقف ${appData.place}</span><span>${appData.spotPrice} ر.س</span></div>
+                    <div class="bill-row"><span>الخدمات المختارة</span><span>45 ر.س</span></div>
+                    <div class="bill-row"><span>الضريبة (15%)</span><span>${((appData.spotPrice + 45) * 0.15).toFixed(2)} ر.س</span></div>
+                    <div class="bill-row" style="border:none; color:var(--primary); font-weight:700; font-size:18px;"><span>الإجمالي النهائي</span><span>${((appData.spotPrice + 45) * 1.15).toFixed(2)} ر.س</span></div>
+                </div>
+
+                <div class="section-header">الفواتير السابقة (السجل)</div>
+                <div class="premium-card"><div><b>حجز المطار</b><br><small>2026-03-20</small></div><span>210 ر.س</span></div>
+                <div class="premium-card"><div><b>حجز الكافد (KAFD)</b><br><small>2026-03-10</small></div><span>115 ر.س</span></div>
+
+                <div class="section-header">المخالفات المسجلة</div>
+                <div class="premium-card" style="border-right: 5px solid var(--danger);">
+                    <div><b>وقوف غير مصرح - بوابة 1</b><br><small>2026-03-25</small></div>
+                    <button style="background:var(--danger); border:none; color:white; padding:8px 15px; border-radius:8px;" onclick="alert('تم السداد بنجاح')">دفع 150 ر.س</button>
+                </div>
+                <div class="premium-card" style="border-right: 5px solid var(--danger);">
+                    <div><b>تجاوز المدة الزمنية</b><br><small>2026-03-29</small></div>
+                    <button style="background:var(--danger); border:none; color:white; padding:8px 15px; border-radius:8px;" onclick="alert('تم السداد بنجاح')">دفع 100 ر.س</button>
+                </div>
+                
+                <button class="btn-confirm" style="background:#1f2937" onclick="loadRiyadhPlaces()">العودة للرئيسية</button>
+            </div>
+        `;
+    }
+
+    function selectSpot(el, price) {
+        document.querySelectorAll('.spot').forEach(s => s.classList.remove('selected'));
+        el.classList.add('selected');
+        appData.spotPrice = price;
+    }
+    function addS(n, p) { alert('تم طلب خدمة ' + n + ' بقيمة ' + p + ' ر.س'); }
+</script>
+</body>
+</html>
